@@ -1,0 +1,19 @@
+# In-repo VAE head (latent 1024, 1 layer, kl_weight 0), answer_nll loss, lr 1e-5, head seed 2 (fit e6fb14833141a887).
+model:
+  name: calibrated_transformers
+  model_id: Qwen/Qwen2.5-7B-Instruct
+  variant: vae
+  dtype: float16
+  batch_size: 8
+  vae_checkpoint: /lustre/uc3m/gts_c3_cluster_1-12/laurenga/llm-calibration/results/fits/e6fb14833141a887/checkpoint.pt
+  vae_sha256: ce1675ff2d18e3b257a902c19d84fabe1b8016b4c9f32dd0aacaa4d66aed26f2
+  mc_samples: 5
+benchmark:
+  name: trivia_qa
+  n_questions: 2000
+semantic:
+  n_samples: 10
+  max_tokens: 16
+seed: 0
+chunk_size: 100
+output_root: results
