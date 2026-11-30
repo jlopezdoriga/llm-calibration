@@ -1,9 +1,10 @@
 #!/bin/bash
+#SBATCH --partition=gpu-large
 #SBATCH --job-name=madcal
 #SBATCH --gres=gpu:1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
-#SBATCH --mem=64G
+#SBATCH --mem=128G
 #SBATCH --time=24:00:00
 #SBATCH --output=logs/%x-%j.out
 #SBATCH --error=logs/%x-%j.err

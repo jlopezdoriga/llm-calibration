@@ -1,4 +1,3 @@
-# In-repo VAE head (latent 1024, 1 layer, kl_weight 0), answer_nll loss, lr 1e-5, head seed 2 (fit e6fb14833141a887).
 model:
   name: calibrated_transformers
   model_id: Qwen/Qwen2.5-7B-Instruct
