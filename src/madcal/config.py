@@ -27,7 +27,14 @@ from madcal.storage import Variant
 
 # Fields recorded per row and verified by analysis rather than hashed into the identity
 # of the condition.
-ENVIRONMENT_FIELDS = ("batch_size", "chunk_size", "device", "output_root", "vae_checkpoint")
+ENVIRONMENT_FIELDS = (
+    "batch_size",
+    "chunk_size",
+    "device",
+    "output_root",
+    "vae_checkpoint",
+    "ats_checkpoint",
+)
 
 
 class _Strict(BaseModel):
@@ -70,12 +77,24 @@ class CalibratedTransformersModelConfig(_Strict):
     vae_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     mc_samples: int = Field(default=5, ge=1)
     noise_seed: int = 0
+    ats_checkpoint: Path | None = None
+    ats_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
     @model_validator(mode="after")
     def _variant_matches_the_head(self) -> Self:
         if (self.vae_checkpoint is None) != (self.vae_sha256 is None):
             raise ValueError("vae_checkpoint and vae_sha256 must be given together")
-        expected = Variant.BASE if self.vae_checkpoint is None else Variant.VAE
+        if (self.ats_checkpoint is None) != (self.ats_sha256 is None):
+            raise ValueError("ats_checkpoint and ats_sha256 must be given together")
+        if self.vae_checkpoint is not None and self.ats_checkpoint is not None:
+            raise ValueError("a head takes a VAE or an ATS checkpoint, not both")
+        expected = (
+            Variant.VAE
+            if self.vae_checkpoint is not None
+            else Variant.ATS
+            if self.ats_checkpoint is not None
+            else Variant.BASE
+        )
         if self.variant is not expected:
             raise ValueError(f"variant must be {expected!r} for this head, got {self.variant!r}")
         return self

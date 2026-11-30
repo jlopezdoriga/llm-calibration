@@ -1,4 +1,4 @@
-"""Output head applying a temperature and an optional residual VAE before the vocabulary."""
+"""Output head applying a temperature and an optional residual VAE or ATS before the vocabulary."""
 
 import math
 from pathlib import Path
@@ -8,6 +8,7 @@ from torch import nn
 
 HEAD_KEY = "model.lm_head.weight"
 TEMPERATURE_KEY = "log_T"
+ATS_KEYS = ("mlp.0.weight", "mlp.0.bias", "mlp.2.weight", "mlp.2.bias")
 
 
 class ResidualVAE(nn.Module):
@@ -45,8 +46,11 @@ class CalibratedHead(nn.Module):
         vae: ResidualVAE | None,
         mc_samples: int,
         noise_seed: int,
+        ats: nn.Module | None = None,
     ) -> None:
         super().__init__()
+        if vae is not None and ats is not None:
+            raise ValueError("a head applies a VAE or an ATS, not both")
         if temperature <= 0.0:
             raise ValueError(f"temperature must be positive, got {temperature}")
         if mc_samples < 1:
@@ -60,6 +64,7 @@ class CalibratedHead(nn.Module):
             )
         self.temperature = temperature
         self.vae = None if vae is None else vae.float().to(weight.device).eval()
+        self.ats = None if ats is None else ats.float().to(weight.device).eval()
         self.mc_samples = mc_samples
         self.generator = torch.Generator(device=weight.device)
         self.generator.manual_seed(noise_seed)
@@ -84,8 +89,11 @@ class CalibratedHead(nn.Module):
         return total - math.log(self.mc_samples)
 
     def _log_probs(self, hidden: torch.Tensor) -> torch.Tensor:
-        logits = nn.functional.linear(hidden, self.weight, self.bias)
-        return torch.log_softmax(logits / self.temperature, dim=-1)
+        logits = nn.functional.linear(hidden, self.weight, self.bias) / self.temperature
+        if self.ats is not None:
+            # Adaptive temperature: T(hidden) = exp(MLP(hidden)), one per position.
+            logits = logits * torch.exp(-self.ats(hidden))
+        return torch.log_softmax(logits, dim=-1)
 
 
 def load_vae(path: Path, head_weight: torch.Tensor) -> ResidualVAE:
@@ -111,6 +119,24 @@ def load_vae(path: Path, head_weight: torch.Tensor) -> ResidualVAE:
         strict=True,
     )
     return vae.float().eval()
+
+
+def load_ats(path: Path, hidden_dim: int) -> nn.Sequential:
+    """Rebuild the MLP of a trained ATS head: Linear, ReLU, Linear to one log-temperature."""
+    state = torch.load(path, map_location="cpu", weights_only=True)
+    if sorted(state) != sorted(ATS_KEYS):
+        raise ValueError(f"ATS checkpoint {path} holds {sorted(state)}, expected {list(ATS_KEYS)}")
+    first, last = state["mlp.0.weight"], state["mlp.2.weight"]
+    if first.shape[1] != hidden_dim or last.shape[0] != 1:
+        raise ValueError(
+            f"ATS checkpoint {path} maps {first.shape[1]} -> {last.shape[0]}, "
+            f"but the head reads hidden size {hidden_dim} into one temperature"
+        )
+    mlp = nn.Sequential(
+        nn.Linear(first.shape[1], first.shape[0]), nn.ReLU(), nn.Linear(*last.shape[::-1])
+    )
+    mlp.load_state_dict({key.removeprefix("mlp."): value for key, value in state.items()})
+    return mlp.float().eval()
 
 
 def _blocks(state: dict[str, torch.Tensor], prefix: str) -> nn.Sequential:

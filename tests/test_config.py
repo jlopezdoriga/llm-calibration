@@ -145,6 +145,28 @@ def test_a_vae_checkpoint_needs_its_sha256_and_the_vae_variant():
         build(model={**vae, "vae_sha256": DIGEST, "variant": "base"})
 
 
+def test_an_ats_checkpoint_needs_its_sha256_and_the_ats_variant():
+    ats = {**CALIBRATED, "variant": "ats", "ats_checkpoint": "/models/ats.pt"}
+    assert build(model={**ats, "ats_sha256": DIGEST}).model.variant == "ats"
+    with pytest.raises(ValidationError, match="together"):
+        build(model=ats)
+    with pytest.raises(ValidationError, match="variant"):
+        build(model={**ats, "ats_sha256": DIGEST, "variant": "base"})
+
+
+def test_a_head_takes_a_vae_or_an_ats_not_both():
+    both = {
+        **CALIBRATED,
+        "variant": "vae",
+        "vae_checkpoint": "/models/vae.pth",
+        "vae_sha256": DIGEST,
+        "ats_checkpoint": "/models/ats.pt",
+        "ats_sha256": DIGEST,
+    }
+    with pytest.raises(ValidationError, match="not both"):
+        build(model=both)
+
+
 def test_the_vae_is_identified_by_its_sha256_not_its_path():
     vae = {**CALIBRATED, "variant": "vae", "vae_sha256": DIGEST}
     here = build(model={**vae, "vae_checkpoint": "/a/vae.pth"}).config_hash(SHA, CODE)

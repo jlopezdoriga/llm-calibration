@@ -11,6 +11,7 @@ import pyarrow as pa
 class Variant(StrEnum):
     BASE = "base"
     VAE = "vae"
+    ATS = "ats"
     DROPOUT = "dropout"
     STUB = "stub"
 
