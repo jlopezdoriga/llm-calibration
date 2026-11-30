@@ -12,8 +12,10 @@ seed trains and selects on different blocks.
 - `correct`: 1 if the answer is right, 0 if not.
 
 `prompt_ids` and `answer_ids` (token id lists) may replace the two texts, to score exactly the
-tokens that were generated. Only answer tokens carry a label, so prompt tokens never enter a
-loss. The seed splits the rows in half, train and validation; the semantic runs' evaluation
+tokens that were generated; `madcal.training.harvest` writes them, with `gold_answer_ids`. With
+`gold_when_wrong` (the `answer_nll` objective) a wrong answer is replaced by its gold answer as
+the target. Only answer tokens carry a label, so prompt tokens never enter a loss. The seed
+splits the rows in half, train and validation; the semantic runs' evaluation
 questions are a separate set, so there is no test third.
 """
 
@@ -84,7 +86,7 @@ def group_texts(rows: dict[str, list[list[int]]]) -> dict[str, list[list[int]]]:
 
 
 def answer_loaders(
-    tokenizer: Any, path: Path, batch_size: int, seed: int
+    tokenizer: Any, path: Path, batch_size: int, seed: int, gold_when_wrong: bool = False
 ) -> tuple[DataLoader, DataLoader]:
     """Train and validation loaders of answers, split in half by `seed`."""
     from datasets import load_dataset
@@ -100,10 +102,14 @@ def answer_loaders(
             f"{path} needs `correct` and either `prompt`/`answer` or `prompt_ids`/`answer_ids`; "
             f"it has {rows.column_names}"
         )
+    if gold_when_wrong and "gold_answer_ids" not in rows.column_names:
+        raise ValueError(f"{path} has no `gold_answer_ids` to target when an answer is wrong")
 
     def encode(row: dict[str, Any]) -> dict[str, Any]:
         if has_ids:
             prompt, answer = list(row["prompt_ids"]), list(row["answer_ids"])
+            if gold_when_wrong and not row["correct"]:
+                answer = list(row["gold_answer_ids"])
         else:
             prompt = tokenizer(row["prompt"], add_special_tokens=False)["input_ids"]
             answer = tokenizer(row["answer"], add_special_tokens=False)["input_ids"]

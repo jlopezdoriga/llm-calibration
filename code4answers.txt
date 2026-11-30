@@ -1,0 +1,10 @@
+# once, on a login node with internet: the train split isn't cached yet (the semantic runs only use validation)
+.venv/bin/python -c "from datasets import load_dataset; load_dataset('mandarjoshi/trivia_qa','rc.nocontext',split='train')"
+#   run this with HF_HOME=.cache/huggingface, which is where the jobs read from
+
+sbatch scripts/harvest.sbatch          # about 25 min on an A40, going by Lauren's run
+
+bash scripts/launch_training.sh brier      --answers results/answers/qwen7b_trivia_train.jsonl
+bash scripts/launch_training.sh log_loss   --answers results/answers/qwen7b_trivia_train.jsonl
+bash scripts/launch_training.sh answer_nll --answers results/answers/qwen7b_trivia_train.jsonl
+bash scripts/launch_training.sh token

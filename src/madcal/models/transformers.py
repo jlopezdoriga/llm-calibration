@@ -230,6 +230,28 @@ class TransformersAdapter:
             scores.append(float(picked.sum()))
         return scores
 
+    def prompt_ids(self, prompt: str) -> list[int]:
+        """The token ids `generate` feeds the model for `prompt`, without padding."""
+        return self._encode(prompt)
+
+    def continuation_ids(self, text: str) -> list[int]:
+        """Token ids of `text` on its own, with no special tokens added."""
+        return list(self._tokenizer(text, add_special_tokens=False)["input_ids"])
+
+    def generated_ids(self, generation: Generation) -> list[int]:
+        """The token ids of a generation from this adapter, stop token included."""
+        if generation.tokens is None:
+            raise ValueError("this generation carries no tokens")
+        return [int(i) for i in self._tokenizer.convert_tokens_to_ids(list(generation.tokens))]
+
+    @property
+    def eos_id(self) -> int:
+        """The tokenizer's end-of-sequence id (the end of a turn for chat models)."""
+        eos = self._tokenizer.eos_token_id
+        if eos is None:
+            raise ValueError(f"{self.model_id!r} has no end-of-sequence token")
+        return int(eos)
+
     def generate(
         self,
         prompts: Sequence[str],

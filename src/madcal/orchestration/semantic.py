@@ -46,10 +46,7 @@ def semantic_chunk(
     entails: Entails | None,
 ) -> tuple[list[QuestionRow], list[SignalRow]]:
     """Generate, grade and cluster one chunk of questions."""
-    prompts = [
-        render([Message(Role.USER, debate_question(question, benchmark).text)])
-        for question in batch
-    ]
+    prompts = semantic_prompts(batch, benchmark, render)
     references = adapter.generate(
         prompts, 1, 0.0, settings.max_tokens, seed=round_seed(config.seed, 0)
     )
@@ -76,6 +73,16 @@ def semantic_chunk(
         question_rows.extend(rows)
         signal_rows.extend(values)
     return question_rows, signal_rows
+
+
+def semantic_prompts(
+    batch: Sequence[Question], benchmark: Benchmark, render: Renderer
+) -> list[str]:
+    """The prompt a semantic run gives the model for each question."""
+    return [
+        render([Message(Role.USER, debate_question(question, benchmark).text)])
+        for question in batch
+    ]
 
 
 def token_confidences(

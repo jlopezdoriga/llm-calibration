@@ -92,7 +92,13 @@ def main(argv: Sequence[str] | None = None) -> None:
                 tokenizer, args.corpus, batch_size, seed, args.num_proc
             )
         else:
-            train, valid = answer_loaders(tokenizer, args.answers, batch_size, seed)
+            train, valid = answer_loaders(
+                tokenizer,
+                args.answers,
+                batch_size,
+                seed,
+                gold_when_wrong=args.objective == "answer_nll",
+            )
         _write_yaml(
             args.out / args.model / "base" / f"seed{seed}" / "semantic.yaml",
             _semantic_config(model_id, "base", seed, 1.0),
