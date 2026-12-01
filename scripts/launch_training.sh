@@ -1,4 +1,15 @@
 #!/bin/bash
+#SBATCH --job-name=seeds_${md}_${ds}_t${it}_d${det}
+#SBATCH --account=uc3m-gts_c3_cluster_1-12
+#SBATCH --output=/home/jlopezdo/llm-calibration/logs/train_${md}_${ds}_t${it}_d${det}_s${ss}_%j.out
+#SBATCH --error=/home/jlopezdo/llm-calibration/logs/train_${md}_${ds}_t${it}_d${det}_s${ss}_%j.err
+#SBATCH --partition=gpu-large
+#SBATCH --gres=gpu:1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=128G
+#SBATCH --time=24:00:00
+
 # Train temperature, ATS and VIPER for one objective, one job per seed.
 #   bash scripts/launch_training.sh token
 #   bash scripts/launch_training.sh brier --answers /path/to/answers.jsonl

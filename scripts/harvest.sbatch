@@ -1,14 +1,21 @@
 #!/bin/bash
-#SBATCH --job-name=madcal-harvest
+#SBATCH --job-name=harvest_c${sc}_t${it}
+#SBATCH --account=uc3m-gts_c3_cluster_1-12
+#SBATCH --output=/home/jlopezdo/llm-calibration/logs/harvest_%j.out
+#SBATCH --error=/home/jlopezdo/llm-calibration/logs/harvest_%j.err
+#SBATCH --partition=gpu-large
 #SBATCH --gres=gpu:1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
-#SBATCH --mem=64G
-#SBATCH --time=12:00:00
-#SBATCH --output=logs/%x-%j.out
-#SBATCH --error=logs/%x-%j.err
-# The answer table for the answer-level objectives. Resubmitting resumes where it stopped.
-#   sbatch scripts/harvest.sbatch [extra harvest arguments]
+#SBATCH --mem=128G
+#SBATCH --time=24:00:00
+
+# Load modules and environment
+module load python/3.13.11
+source /home/jlopezdo/.venv/bin/activate
+export HF_ENABLE_GRADIENT_CHECKPOINTING=1
+export HF_HOME=/lustre/uc3m/gts_c3_cluster_1-12/jlopezdo/huggingface
+export HF_HUB_OFFLINE=1
 
 set -euo pipefail
 unset PYTHONHOME PYTHONPATH
