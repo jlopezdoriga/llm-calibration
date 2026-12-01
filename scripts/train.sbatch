@@ -1,4 +1,6 @@
 #!/bin/bash
+#SBATCH --account=uc3m-gts_c3_cluster_1-12
+#SBATCH --partition=gpu-large
 #SBATCH --job-name=madcal-train
 #SBATCH --gres=gpu:1
 #SBATCH --ntasks=1
